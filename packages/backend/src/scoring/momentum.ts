@@ -9,6 +9,7 @@ const TIER_SCORES: Record<Tier, number> = {
   standard: 0.0,
   complex: 0.2,
   reasoning: 0.4,
+  advanced_reasoning: 0.4,
 };
 
 const MAX_HISTORY = 5;

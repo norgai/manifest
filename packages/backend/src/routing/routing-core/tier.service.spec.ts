@@ -88,7 +88,9 @@ describe('TierService', () => {
     });
 
     it('should fetch and cache existing tiers from DB', async () => {
-      const tiers = [makeTier({ tier: 'simple' }), makeTier({ id: 'tier-2', tier: 'complex' })];
+      const tiers = ['simple', 'standard', 'complex', 'reasoning', 'advanced_reasoning'].map(
+        (tier) => makeTier({ id: `tier-${tier}`, tier }),
+      );
       tierRepo.find.mockResolvedValue(tiers);
 
       const result = await service.getTiers('agent-1');
@@ -97,18 +99,37 @@ describe('TierService', () => {
       expect(routingCache.setTiers).toHaveBeenCalledWith('agent-1', tiers);
     });
 
-    it('should create all 4 tier rows when none exist', async () => {
+    it('should add rows for tiers introduced after the agent was set up', async () => {
+      const rows = ['simple', 'standard', 'complex', 'reasoning'].map((tier) =>
+        makeTier({ id: `tier-${tier}`, tier }),
+      );
+      tierRepo.find.mockResolvedValue(rows);
+
+      const result = await service.getTiers('agent-1');
+
+      const inserted = tierRepo.insert.mock.calls[0][0] as TierAssignment[];
+      expect(inserted.map((t: TierAssignment) => t.tier)).toEqual(['advanced_reasoning']);
+      expect(result).toHaveLength(5);
+    });
+
+    it('should create all 5 tier rows when none exist', async () => {
       tierRepo.find.mockResolvedValue([]);
 
       const result = await service.getTiers('agent-1', 'user-1');
 
       expect(tierRepo.insert).toHaveBeenCalled();
       const inserted = tierRepo.insert.mock.calls[0][0] as TierAssignment[];
-      expect(inserted).toHaveLength(4);
+      expect(inserted).toHaveLength(5);
       expect(inserted.map((t: TierAssignment) => t.tier)).toEqual(
-        expect.arrayContaining(['simple', 'standard', 'complex', 'reasoning']),
+        expect.arrayContaining([
+          'simple',
+          'standard',
+          'complex',
+          'reasoning',
+          'advanced_reasoning',
+        ]),
       );
-      expect(result).toHaveLength(4);
+      expect(result).toHaveLength(5);
       expect(routingCache.setTiers).toHaveBeenCalledWith('agent-1', inserted);
     });
 

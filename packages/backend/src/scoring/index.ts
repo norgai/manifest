@@ -67,6 +67,7 @@ const TIER_ORDER: Record<Tier, number> = {
   standard: 1,
   complex: 2,
   reasoning: 3,
+  advanced_reasoning: 4,
 };
 
 function maxTier(a: Tier, b: Tier): Tier {

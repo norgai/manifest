@@ -3,10 +3,24 @@ import { TierService } from '../routing-core/tier.service';
 import { ProviderKeyService } from '../routing-core/provider-key.service';
 import { ModelPricingCacheService } from '../../model-prices/model-pricing-cache.service';
 import { ModelDiscoveryService } from '../../model-discovery/model-discovery.service';
+import { matchesAdvancedTopic } from '../../scoring/advanced-topic';
 import { scoreRequest, ScorerInput, MomentumInput } from '../../scoring';
 import { Tier } from '../../scoring/types';
 import { ResolveResponse } from '../dto/resolve-response';
 import { inferProviderFromModelName } from '../../common/utils/provider-aliases';
+
+/**
+ * The assignment serving a tier. Advanced Reasoning is opt-in and never auto-assigned,
+ * so until a model is chosen for it the Reasoning assignment answers instead.
+ */
+function assignmentFor<T extends { tier: string; override_model: string | null }>(
+  tiers: T[],
+  tier: string,
+): T | undefined {
+  const own = tiers.find((t) => t.tier === tier);
+  if (tier !== 'advanced_reasoning' || own?.override_model) return own;
+  return tiers.find((t) => t.tier === 'reasoning');
+}
 
 @Injectable()
 export class ResolveService {
@@ -30,6 +44,11 @@ export class ResolveService {
     const input: ScorerInput = { messages, tools, tool_choice: toolChoice, max_tokens: maxTokens };
     const momentum: MomentumInput | undefined =
       recentTiers && recentTiers.length > 0 ? { recentTiers } : undefined;
+
+    if (matchesAdvancedTopic(messages, tools)) {
+      const advanced = await this.resolveForTier(agentId, 'advanced_reasoning');
+      return { ...advanced, reason: 'advanced_topic' };
+    }
 
     const result = scoreRequest(input, undefined, momentum);
 
@@ -87,7 +106,7 @@ export class ResolveService {
 
   async resolveForTier(agentId: string, tier: Tier): Promise<ResolveResponse> {
     const tiers = await this.tierService.getTiers(agentId);
-    const assignment = tiers.find((t) => t.tier === tier);
+    const assignment = assignmentFor(tiers, tier);
 
     if (!assignment) {
       return { tier, model: null, provider: null, confidence: 1, score: 0, reason: 'heartbeat' };

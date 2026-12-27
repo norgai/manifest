@@ -366,7 +366,7 @@ describe("Routing — enabled state (providers active)", () => {
 
     render(() => <Routing />);
     const noModels = await screen.findAllByText("No model available");
-    expect(noModels.length).toBe(4);
+    expect(noModels.length).toBe(5);
   });
 
   it("pluralizes provider count correctly", async () => {

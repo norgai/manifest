@@ -70,7 +70,11 @@ export class TierAutoAssignService {
 
     for (const tier of TIERS) {
       // Subscription models always take priority over API key models
-      const best = this.pickBest(subModels, tier) ?? this.pickBest(keyModels, tier);
+      // Advanced Reasoning is opt-in: a model is chosen by a person, never picked here.
+      const best =
+        tier === 'advanced_reasoning'
+          ? null
+          : (this.pickBest(subModels, tier) ?? this.pickBest(keyModels, tier));
       const existing = tierMap.get(tier);
 
       if (existing) {

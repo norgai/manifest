@@ -27,6 +27,8 @@ type Tier = _Tier;
 export type ScoringReason =
   | 'scored'
   | 'formal_logic_override'
+  | 'advanced_topic'
+  | 'forced_tier'
   | 'tool_detected'
   | 'large_context'
   | 'short_message'

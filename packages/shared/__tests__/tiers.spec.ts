@@ -1,12 +1,12 @@
 import { TIERS, TIER_LABELS, TIER_DESCRIPTIONS, Tier } from '../src/tiers';
 
 describe('TIERS', () => {
-  it('contains exactly four tier values', () => {
-    expect(TIERS).toEqual(['simple', 'standard', 'complex', 'reasoning']);
+  it('contains exactly five tier values', () => {
+    expect(TIERS).toEqual(['simple', 'standard', 'complex', 'reasoning', 'advanced_reasoning']);
   });
 
-  it('has exactly four entries', () => {
-    expect(TIERS).toHaveLength(4);
+  it('has exactly five entries', () => {
+    expect(TIERS).toHaveLength(5);
   });
 });
 
