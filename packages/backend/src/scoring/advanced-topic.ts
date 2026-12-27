@@ -36,6 +36,9 @@ const FOLLOW_UP_OPENING =
   /^(and|but|so|also|why|what about|how about|what if|tell me more|more detail|go on|continue|elaborate|expand|explain (that|this|more|further))\b/;
 const POINTS_BACK = /\b(it|its|that|this|they|them|those|these)\b/;
 
+/** Opening a message with the model's name asks for it. Notes the gateway prepends are skipped. */
+const ASKS_BY_NAME = /^(\[[^\]]*\]\s*)*fable\b/;
+
 function isFollowUp(text: string): boolean {
   if (text.length >= 80) return false;
   return FOLLOW_UP_OPENING.test(text) || (text.length <= 40 && POINTS_BACK.test(text));
@@ -80,7 +83,8 @@ export function matchesAdvancedTopic(
   const terms = advancedTerms();
   for (let i = texts.length - 1; i >= 0; i--) {
     const text = texts[i].text.trim().toLowerCase();
-    if (terms.some((term) => hasWordBoundaryMatch(text, term))) return true;
+    if (ASKS_BY_NAME.test(text) || terms.some((term) => hasWordBoundaryMatch(text, term)))
+      return true;
     if (!isFollowUp(text)) return false;
   }
   return false;

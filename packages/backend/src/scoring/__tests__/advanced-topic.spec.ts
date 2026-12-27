@@ -54,6 +54,19 @@ describe('matchesAdvancedTopic', () => {
     (next) => expect(matchesAdvancedTopic(ask('MagSonic yield?', next), tools)).toBe(true),
   );
 
+  it.each([
+    'Fable, plan my week',
+    'fable: why is the sky blue?',
+    '[Replying to: "hi"]\n\nFABLE check this',
+  ])('matches a message that opens with the model name: "%s"', (text) =>
+    expect(matchesAdvancedTopic(ask(text), tools)).toBe(true),
+  );
+
+  it.each(['Tell me a fable about a fox', 'Fables are short stories', 'Is Fable expensive?'])(
+    'does not match the name elsewhere: "%s"',
+    (text) => expect(matchesAdvancedTopic(ask(text), tools)).toBe(false),
+  );
+
   it('ignores calls without tools, such as summaries and titles', () => {
     expect(matchesAdvancedTopic(ask('carbothermic'), undefined)).toBe(false);
   });
