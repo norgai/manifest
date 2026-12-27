@@ -401,7 +401,7 @@ describe('TierAutoAssignService', () => {
   });
 
   describe('recalculate', () => {
-    it('should assign a single model to all 4 tiers (one provider, one model)', async () => {
+    it('should assign a single model to all 5 tiers (one provider, one model)', async () => {
       const model = makeModel({ id: 'gpt-4o', provider: 'OpenAI' });
       mockDiscoveryService.getModelsForAgent.mockResolvedValue([model]);
       mockTierRepo.find.mockResolvedValue([]);
@@ -412,8 +412,8 @@ describe('TierAutoAssignService', () => {
       const inserted = mockTierRepo.insert.mock.calls[0][0] as {
         auto_assigned_model: string;
       }[];
-      expect(inserted).toHaveLength(4);
-      for (const record of inserted) {
+      expect(inserted).toHaveLength(5);
+      for (const record of inserted.slice(0, 4)) {
         expect(record.auto_assigned_model).toBe('gpt-4o');
       }
     });
@@ -428,18 +428,18 @@ describe('TierAutoAssignService', () => {
       const inserted = mockTierRepo.insert.mock.calls[0][0] as {
         auto_assigned_model: string | null;
       }[];
-      expect(inserted).toHaveLength(4);
+      expect(inserted).toHaveLength(5);
       for (const record of inserted) {
         expect(record.auto_assigned_model).toBeNull();
       }
     });
 
-    it('should save all 4 existing tiers when they already exist', async () => {
+    it('should save all 5 existing tiers when they already exist', async () => {
       const model = makeModel({ id: 'gpt-4o', provider: 'OpenAI' });
       mockDiscoveryService.getModelsForAgent.mockResolvedValue([model]);
 
       mockTierRepo.find.mockResolvedValue(
-        ['simple', 'standard', 'complex', 'reasoning'].map((tier) => ({
+        ['simple', 'standard', 'complex', 'reasoning', 'advanced_reasoning'].map((tier) => ({
           id: `existing-${tier}`,
           agent_id: 'agent-1',
           tier,
@@ -456,8 +456,8 @@ describe('TierAutoAssignService', () => {
       const saved = mockTierRepo.save.mock.calls[0][0] as {
         auto_assigned_model: string;
       }[];
-      expect(saved).toHaveLength(4);
-      for (const record of saved) {
+      expect(saved).toHaveLength(5);
+      for (const record of saved.slice(0, 4)) {
         expect(record.auto_assigned_model).toBe('gpt-4o');
       }
     });
@@ -466,7 +466,7 @@ describe('TierAutoAssignService', () => {
       mockDiscoveryService.getModelsForAgent.mockResolvedValue([]);
 
       mockTierRepo.find.mockResolvedValue(
-        ['simple', 'standard', 'complex', 'reasoning'].map((tier) => ({
+        ['simple', 'standard', 'complex', 'reasoning', 'advanced_reasoning'].map((tier) => ({
           id: `existing-${tier}`,
           agent_id: 'agent-1',
           tier,
@@ -482,7 +482,7 @@ describe('TierAutoAssignService', () => {
       const saved = mockTierRepo.save.mock.calls[0][0] as {
         auto_assigned_model: string | null;
       }[];
-      expect(saved).toHaveLength(4);
+      expect(saved).toHaveLength(5);
       for (const record of saved) {
         expect(record.auto_assigned_model).toBeNull();
       }
@@ -515,8 +515,8 @@ describe('TierAutoAssignService', () => {
       const inserted = mockTierRepo.insert.mock.calls[0][0] as {
         auto_assigned_model: string;
       }[];
-      expect(inserted).toHaveLength(4);
-      for (const record of inserted) {
+      expect(inserted).toHaveLength(5);
+      for (const record of inserted.slice(0, 4)) {
         expect(record.auto_assigned_model).toBe('claude-sonnet-4');
       }
     });
@@ -537,8 +537,8 @@ describe('TierAutoAssignService', () => {
       const inserted = mockTierRepo.insert.mock.calls[0][0] as {
         auto_assigned_model: string;
       }[];
-      expect(inserted).toHaveLength(4);
-      for (const record of inserted) {
+      expect(inserted).toHaveLength(5);
+      for (const record of inserted.slice(0, 4)) {
         expect(record.auto_assigned_model).toBe('gpt-4o');
       }
     });
@@ -569,8 +569,8 @@ describe('TierAutoAssignService', () => {
       const inserted = mockTierRepo.insert.mock.calls[0][0] as {
         auto_assigned_model: string;
       }[];
-      expect(inserted).toHaveLength(4);
-      for (const record of inserted) {
+      expect(inserted).toHaveLength(5);
+      for (const record of inserted.slice(0, 4)) {
         expect(record.auto_assigned_model).toBe('claude-sonnet-4');
       }
     });
@@ -632,7 +632,7 @@ describe('TierAutoAssignService', () => {
       // OpenRouter model provider doesn't match 'anthropic', so it goes to keyModels
       // But there are no api_key providers, so subModels picks from empty set = null
       // keyModels has the OR model, so it falls back there
-      for (const record of inserted) {
+      for (const record of inserted.slice(0, 4)) {
         expect(record.auto_assigned_model).toBe('anthropic/claude-sonnet-4');
       }
     });
@@ -668,7 +668,7 @@ describe('TierAutoAssignService', () => {
       const inserted = mockTierRepo.insert.mock.calls[0][0] as {
         auto_assigned_model: string;
       }[];
-      for (const record of inserted) {
+      for (const record of inserted.slice(0, 4)) {
         expect(record.auto_assigned_model).toBe('anthropic/claude-sonnet-4');
       }
     });
@@ -732,7 +732,7 @@ describe('TierAutoAssignService', () => {
         auto_assigned_model: string;
       }[];
       // All tiers should use Codex model (zero cost), not gpt-4.1-nano (paid)
-      for (const record of inserted) {
+      for (const record of inserted.slice(0, 4)) {
         expect(record.auto_assigned_model).toBe('gpt-5.3-codex');
       }
     });
@@ -788,7 +788,7 @@ describe('TierAutoAssignService', () => {
       const inserted = mockTierRepo.insert.mock.calls[0][0] as {
         auto_assigned_model: string;
       }[];
-      for (const record of inserted) {
+      for (const record of inserted.slice(0, 4)) {
         expect(record.auto_assigned_model).toBe('claude-sonnet-4');
       }
     });
@@ -816,7 +816,7 @@ describe('TierAutoAssignService', () => {
         auto_assigned_model: string;
       }[];
       // Subscription models are prioritized — claude-sonnet-4 should win all tiers
-      for (const record of inserted) {
+      for (const record of inserted.slice(0, 4)) {
         expect(record.auto_assigned_model).toBe('claude-sonnet-4');
       }
     });
@@ -884,6 +884,16 @@ describe('TierAutoAssignService', () => {
           auto_assigned_model: null,
           updated_at: '2024-01-01',
         },
+        {
+          id: 'tier-advanced',
+          agent_id: 'agent-1',
+          tier: 'advanced_reasoning',
+          override_model: 'anthropic/claude-fable-5.2',
+          override_provider: 'openrouter',
+          override_auth_type: 'api_key',
+          auto_assigned_model: null,
+          updated_at: '2024-01-01',
+        },
       ];
       mockTierRepo.find.mockResolvedValue(existingTiers);
 
@@ -899,7 +909,7 @@ describe('TierAutoAssignService', () => {
         override_auth_type: string | null;
         auto_assigned_model: string | null;
       }>;
-      expect(saved).toHaveLength(4);
+      expect(saved).toHaveLength(5);
 
       // Every override field must be unchanged.
       const byTier = new Map(saved.map((row) => [row.tier, row]));

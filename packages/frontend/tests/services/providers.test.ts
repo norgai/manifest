@@ -329,12 +329,12 @@ describe("PROVIDERS", () => {
 /* ── STAGES constant ───────────────────────────── */
 
 describe("STAGES", () => {
-  it("has 4 stages", () => {
-    expect(STAGES).toHaveLength(4);
+  it("has 5 stages", () => {
+    expect(STAGES).toHaveLength(5);
   });
 
   it("has correct stage IDs", () => {
-    expect(STAGES.map((s) => s.id)).toEqual(["simple", "standard", "complex", "reasoning"]);
+    expect(STAGES.map((s) => s.id)).toEqual(["simple", "standard", "complex", "reasoning", "advanced_reasoning"]);
   });
 });
 

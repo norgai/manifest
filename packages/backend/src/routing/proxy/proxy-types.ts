@@ -43,4 +43,8 @@ export interface ProxyRequestOptions {
   tenantId?: string;
   agentName?: string;
   signal?: AbortSignal;
+  /** From the x-norg-tier header: use this tier without scoring. */
+  forcedTier?: string;
+  /** From the x-norg-model header: model override, Advanced Reasoning only. */
+  forcedModel?: string;
 }

@@ -71,8 +71,38 @@ export class TierService {
       return created;
     }
 
-    this.routingCache.setTiers(agentId, rows);
-    return rows;
+    const complete = await this.addMissingTiers(agentId, rows, userId);
+    this.routingCache.setTiers(agentId, complete);
+    return complete;
+  }
+
+  /** Create rows for tiers added after this agent was first set up. */
+  private async addMissingTiers(
+    agentId: string,
+    rows: TierAssignment[],
+    userId?: string,
+  ): Promise<TierAssignment[]> {
+    const present = new Set(rows.map((r) => r.tier));
+    const missing = TIERS.filter((tier) => !present.has(tier));
+    if (missing.length === 0) return rows;
+    const created = missing.map((tier) =>
+      Object.assign(new TierAssignment(), {
+        id: randomUUID(),
+        user_id: userId ?? rows[0].user_id,
+        agent_id: agentId,
+        tier,
+        override_model: null,
+        override_provider: null,
+        override_auth_type: null,
+        auto_assigned_model: null,
+      }),
+    );
+    try {
+      await this.tierRepo.insert(created);
+    } catch {
+      return this.tierRepo.find({ where: { agent_id: agentId } });
+    }
+    return [...rows, ...created];
   }
 
   async setOverride(

@@ -1,3 +1,4 @@
+import { injectOpenRouterCacheControl } from '../cache-injection';
 import { ProviderClient } from '../provider-client';
 
 const mockFetch = jest.fn();
@@ -651,7 +652,7 @@ describe('ProviderClient', () => {
       });
     });
 
-    it('skips history cache_control when the trailing assistant message has only tool_calls', async () => {
+    it('drops a trailing assistant message, which Anthropic rejects as prefill', async () => {
       mockFetch.mockResolvedValue(new Response('{}', { status: 200 }));
 
       await client.forward({
@@ -674,10 +675,7 @@ describe('ProviderClient', () => {
       });
 
       const sentBody = JSON.parse(mockFetch.mock.calls[0][1].body);
-      const lastMsg = sentBody.messages[sentBody.messages.length - 1];
-      expect(lastMsg.role).toBe('assistant');
-      // null content stays null — nowhere to attach cache_control
-      expect(lastMsg.content).toBeNull();
+      expect(sentBody.messages.map((m: { role: string }) => m.role)).toEqual(['user']);
     });
 
     it('attaches history cache_control to the last block of an array-content user message', async () => {
@@ -1603,5 +1601,39 @@ describe('ProviderClient', () => {
         }),
       ).rejects.toThrow('Network error');
     });
+  });
+});
+
+describe('cache injection sanitising', () => {
+  const run = (model: string) => {
+    const body = {
+      model,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'hi' },
+            { type: 'text', text: ' ' },
+          ],
+        },
+        { role: 'tool', tool_call_id: 'gone', content: 'orphan' },
+        { role: 'assistant', content: 'prefill' },
+      ],
+    };
+    injectOpenRouterCacheControl(body);
+    return body.messages;
+  };
+
+  it('cleans bodies Anthropic would reject and marks the last non-empty block', () => {
+    expect(run('~anthropic/claude-sonnet-latest')).toEqual([
+      {
+        role: 'user',
+        content: [{ type: 'text', text: 'hi', cache_control: { type: 'ephemeral' } }],
+      },
+    ]);
+  });
+
+  it('leaves other vendors’ messages in place', () => {
+    expect(run('openai/gpt-6.3-astra')).toHaveLength(3);
   });
 });

@@ -75,6 +75,8 @@ export class ProxyController {
         userId,
         body,
         sessionKey,
+        forcedTier: req.headers['x-norg-tier'] as string | undefined,
+        forcedModel: req.headers['x-norg-model'] as string | undefined,
         tenantId: req.ingestionContext.tenantId,
         agentName: req.ingestionContext.agentName,
         signal: clientAbort.signal,

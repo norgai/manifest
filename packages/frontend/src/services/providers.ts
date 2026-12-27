@@ -256,6 +256,12 @@ export const STAGES: StageDef[] = [
     label: 'Reasoning',
     desc: 'Advanced reasoning, planning, and critical decision-making.',
   },
+  {
+    id: 'advanced_reasoning',
+    step: 5,
+    label: 'Advanced Reasoning',
+    desc: 'Opt-in frontier model, and specialist topics such as carbothermic processing.',
+  },
 ];
 
 /* ── Helpers ── */

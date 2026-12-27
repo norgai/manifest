@@ -1,3 +1,6 @@
+import { TIERS } from '../../scoring/types';
+import { matchesAdvancedTopic } from '../../scoring/advanced-topic';
+import type { ResolveResponse } from '../dto/resolve-response';
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ResolveService } from '../resolve/resolve.service';
@@ -92,16 +95,21 @@ export class ProxyService {
     const isHeartbeat = this.detectHeartbeat(scoringMessages);
     const recentTiers = this.momentum.getRecentTiers(sessionKey);
 
-    const resolved = isHeartbeat
-      ? await this.resolveService.resolveForTier(agentId, 'simple')
-      : await this.resolveService.resolve(
-          agentId,
-          scoringMessages,
-          scoringTools,
-          body.tool_choice,
-          body.max_tokens as number | undefined,
-          recentTiers,
-        );
+    // Order: a tier pinned by the caller, then specialist topics (read from the whole
+    // conversation, since scoring only sees its tail), then heartbeat and scoring.
+    const pinned = await this.resolvePinned(agentId, opts, messages as ScorerMessage[]);
+    const resolved =
+      pinned ??
+      (isHeartbeat
+        ? await this.resolveService.resolveForTier(agentId, 'simple')
+        : await this.resolveService.resolve(
+            agentId,
+            scoringMessages,
+            scoringTools,
+            body.tool_choice,
+            body.max_tokens as number | undefined,
+            recentTiers,
+          ));
 
     if (!resolved.model || !resolved.provider) {
       this.logger.warn(
@@ -309,6 +317,24 @@ export class ProxyService {
         : Number(exceeded.threshold).toLocaleString(undefined, { maximumFractionDigits: 0 });
     const dashboardUrl = getDashboardUrl(this.config, agentName);
     return `[🦚 Manifest] Usage limit hit: ${exceeded.metricType} is at ${fmt} (limit: ${threshFmt}/${exceeded.period}). You can adjust it here: ${dashboardUrl}`;
+  }
+
+  /** A routing decision that bypasses scoring, or null when scoring should decide. */
+  private async resolvePinned(
+    agentId: string,
+    opts: ProxyRequestOptions,
+    messages: ScorerMessage[],
+  ): Promise<ResolveResponse | null> {
+    const tier = TIERS.find((t) => t === opts.forcedTier);
+    if (tier) {
+      const resolved = await this.resolveService.resolveForTier(agentId, tier);
+      const model = tier === 'advanced_reasoning' ? opts.forcedModel : undefined;
+      return { ...resolved, model: model || resolved.model, reason: 'forced_tier' };
+    }
+    const tools = Array.isArray(opts.body.tools) ? opts.body.tools : undefined;
+    if (!matchesAdvancedTopic(messages, tools)) return null;
+    const resolved = await this.resolveService.resolveForTier(agentId, 'advanced_reasoning');
+    return { ...resolved, reason: 'advanced_topic' };
   }
 
   private filterScoringMessages(messages: ScorerMessage[]): ScorerMessage[] {
