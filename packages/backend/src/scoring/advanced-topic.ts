@@ -27,8 +27,19 @@ export const DEFAULT_ADVANCED_TERMS: readonly string[] = [
   'magnesium reversion',
 ];
 
-/** A message shorter than this is read as a follow-up to the one before it. */
-const FOLLOW_UP_CHARS = 80;
+/**
+ * A follow-up continues the previous question: a short message that opens like one ("and ...",
+ * "what about ..."), or a very short one pointing back ("is that viable?"). Length alone is not
+ * enough: many new questions are short.
+ */
+const FOLLOW_UP_OPENING =
+  /^(and|but|so|also|why|what about|how about|what if|tell me more|more detail|go on|continue|elaborate|expand|explain (that|this|more|further))\b/;
+const POINTS_BACK = /\b(it|its|that|this|they|them|those|these)\b/;
+
+function isFollowUp(text: string): boolean {
+  if (text.length >= 80) return false;
+  return FOLLOW_UP_OPENING.test(text) || (text.length <= 40 && POINTS_BACK.test(text));
+}
 
 let cache: { path: string; mtime: number; terms: readonly string[] } | null = null;
 
@@ -68,9 +79,9 @@ export function matchesAdvancedTopic(
   const texts = extractUserTexts(messages);
   const terms = advancedTerms();
   for (let i = texts.length - 1; i >= 0; i--) {
-    const text = texts[i].text.toLowerCase();
+    const text = texts[i].text.trim().toLowerCase();
     if (terms.some((term) => hasWordBoundaryMatch(text, term))) return true;
-    if (text.length >= FOLLOW_UP_CHARS) return false;
+    if (!isFollowUp(text)) return false;
   }
   return false;
 }

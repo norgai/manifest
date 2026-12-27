@@ -41,6 +41,19 @@ describe('matchesAdvancedTopic', () => {
     expect(matchesAdvancedTopic(ask('MagSonic yield?', long), tools)).toBe(false);
   });
 
+  it.each([
+    'Prove that the square root of 2 is irrational, step by step.',
+    'What is on my calendar tomorrow?',
+    'thanks!',
+  ])('does not carry the topic into a new short message: "%s"', (next) => {
+    expect(matchesAdvancedTopic(ask('MagSonic yield?', next), tools)).toBe(false);
+  });
+
+  it.each(['and the yield?', 'what about energy use?', 'is that viable?', 'tell me more'])(
+    'carries the topic into a follow-up: "%s"',
+    (next) => expect(matchesAdvancedTopic(ask('MagSonic yield?', next), tools)).toBe(true),
+  );
+
   it('ignores calls without tools, such as summaries and titles', () => {
     expect(matchesAdvancedTopic(ask('carbothermic'), undefined)).toBe(false);
   });
